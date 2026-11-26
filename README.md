@@ -1,4 +1,7 @@
-Miembros del grupo: Natalia Benavente Melgar (correo), Fátima Martínez Luna (correo), Ariel Nicolás Nájera Peso (ariel.najera@cunef.edu) y María Pérez García (correo).
+Miembros del grupo: Natalia Benavente Melgar (natalia.benavente@cunef.edu), Fátima Martínez Luna (fatima.martinez@cunef.edu), Ariel Nicolás Nájera Peso (ariel.najera@cunef.edu) y María Pérez García (m.perezgarcia@cunef.edu).
+
+# Ruta al repositorio
+https://github.com/fatimamartinezz/aprendizaje_grupal.git
 
 # Predicción de cancelaciones de reservas hoteleras
 
