@@ -1,8 +1,8 @@
-Miembros del grupo: Natalia Benavente Melgar (correo), Fátima Martínez Luna (correo), Ariel Nicolás Nájera Peso (ariel.najera@cunef.edu) y María Pérez García (correo).
-
 # Predicción de cancelaciones de reservas hoteleras
 
-Proyecto de clasificación supervisada binaria que predice, en el momento de hacer la reserva, si esta acabará cancelándose, y que estudia qué factores se asocian más a la cancelación.
+**Miembros del grupo:** Natalia Benavente Melgar (correo), Fátima Martínez Luna (correo), Ariel Nicolás Nájera Peso (ariel.najera@cunef.edu) y María Pérez García (correo).
+
+Proyecto de clasificación supervisada binaria que predice, en el momento de realizar una reserva, si esta acabará cancelándose, y estudia qué factores se asocian en mayor medida a la cancelación.
 
 ## Problema y objetivo
 
@@ -15,79 +15,165 @@ Las cancelaciones generan pérdidas de ingresos, reducen la ocupación y dificul
 
 **Enfoque:**
 
-- Un único modelo entrenado con los dos hoteles, con `hotel` como variable.
-- Solo se usan variables conocidas en el momento de la reserva. Se excluyen `reservation_status` y `reservation_status_date`, que revelan el resultado, y se revisan `booking_changes`, `assigned_room_type` y `days_in_waiting_list` para evitar fuga de información.
-- Un falso positivo es el error más costoso (por ejemplo, al asignar la habitación de una reserva que luego no se cancela), por lo que se prioriza la **precisión sobre la clase cancelada**, sin perder de vista el recall, ajustando el umbral de decisión.
-- De forma complementaria, la probabilidad de cancelación se combina con `adr` y el número de noches para estimar el **dinero en riesgo**.
+- Un único modelo entrenado con los dos hoteles, incorporando `hotel` como variable explicativa.
+- Solo se utilizan variables conocidas en el momento de la reserva. Se excluyen aquellas que revelan directa o indirectamente su desenlace para evitar fugas de información.
+- Se considera que un falso positivo puede tener un elevado coste operativo, por ejemplo, al reasignar una habitación de una reserva que finalmente no se cancela. Por ello, se prioriza la precisión sobre la clase cancelada, sin perder de vista el recall, ajustando el umbral de decisión.
+- De forma complementaria, la probabilidad de cancelación se combina con `adr` y el número de noches para estimar el importe económico asociado a las reservas en riesgo.
 
-**Variable objetivo:** `is_canceled` (1 = cancelada, 0 = no cancelada). Los *no-show* se consideran cancelación.
+**Variable objetivo:** `is_canceled` (1 = cancelada, 0 = no cancelada). Los *no-show* se consideran cancelaciones.
 
 ## Datos
 
-Se usa el conjunto **Hotel Booking Demand** (Kaggle): 119.390 reservas y 32 variables de dos establecimientos, un hotel urbano (City Hotel) y uno vacacional (Resort Hotel), con llegadas entre julio de 2015 y agosto de 2017.
+Se utiliza el conjunto de datos **Hotel Booking Demand**, disponible en Kaggle. Contiene originalmente 119.390 reservas y 32 variables de dos establecimientos, un hotel urbano (*City Hotel*) y un hotel vacacional (*Resort Hotel*), con fechas de llegada comprendidas entre julio de 2015 y agosto de 2017.
 
-| Grupo | Variables |
-|---|---|
-| Tipo de establecimiento | `hotel` |
-| Información temporal | `lead_time`, `arrival_date_year`, `arrival_date_month`, `arrival_date_week_number`, `arrival_date_day_of_month` |
-| Características de la estancia | `stays_in_weekend_nights`, `stays_in_week_nights`, `meal`, `reserved_room_type`, `assigned_room_type` |
-| Características del cliente | `adults`, `children`, `babies`, `country`, `customer_type` |
-| Historial del cliente | `is_repeated_guest`, `previous_cancellations`, `previous_bookings_not_canceled` |
-| Gestión de la reserva | `market_segment`, `distribution_channel`, `booking_changes`, `deposit_type`, `agent`, `company`, `days_in_waiting_list` |
-| Información económica | `adr` |
-| Preferencias del cliente | `required_car_parking_spaces`, `total_of_special_requests` |
-| Resultado de la reserva | `is_canceled`, `reservation_status`, `reservation_status_date` |
+**Fuente:** https://www.kaggle.com/datasets/jessemostipak/hotel-booking-demand
+
+**Archivo:** `hotel_bookings.csv`.
+
+Los datos proceden originalmente del artículo *Hotel Booking Demand Datasets*, publicado por Antonio, Almeida y Nunes (2019) en la revista *Data in Brief*.
+
+### Diccionario de variables
+
+| Grupo | Variable | Descripción | Tipo estadístico |
+|---|---|---|---|
+| Establecimiento | `hotel` | Tipo de hotel | Categórica nominal |
+| Información temporal | `lead_time` | Días entre la realización de la reserva y la llegada | Cuantitativa discreta |
+| Información temporal | `arrival_date_year` | Año de llegada | Temporal discreta |
+| Información temporal | `arrival_date_month` | Mes de llegada | Categórica temporal cíclica |
+| Información temporal | `arrival_date_week_number` | Semana del año de llegada | Temporal discreta |
+| Información temporal | `arrival_date_day_of_month` | Día del mes de llegada | Temporal discreta |
+| Estancia | `stays_in_weekend_nights` | Número de noches de fin de semana | Cuantitativa discreta |
+| Estancia | `stays_in_week_nights` | Número de noches entre semana | Cuantitativa discreta |
+| Estancia | `meal` | Régimen alimenticio contratado | Categórica nominal |
+| Estancia | `reserved_room_type` | Tipo de habitación reservada | Categórica nominal |
+| Estancia | `assigned_room_type` | Tipo de habitación asignada | Categórica nominal |
+| Cliente | `adults` | Número de adultos | Cuantitativa discreta |
+| Cliente | `children` | Número de niños | Cuantitativa discreta |
+| Cliente | `babies` | Número de bebés | Cuantitativa discreta |
+| Cliente | `country` | País de procedencia | Categórica nominal |
+| Cliente | `customer_type` | Tipo de cliente | Categórica nominal |
+| Historial | `is_repeated_guest` | Indicador de cliente recurrente | Categórica binaria |
+| Historial | `previous_cancellations` | Número de cancelaciones previas | Cuantitativa discreta |
+| Historial | `previous_bookings_not_canceled` | Número de reservas previas no canceladas | Cuantitativa discreta |
+| Gestión | `market_segment` | Segmento de mercado | Categórica nominal |
+| Gestión | `distribution_channel` | Canal de distribución | Categórica nominal |
+| Gestión | `booking_changes` | Número de modificaciones de la reserva | Cuantitativa discreta |
+| Gestión | `deposit_type` | Tipo de depósito | Categórica nominal |
+| Gestión | `agent` | Identificador de la agencia | Categórica nominal |
+| Gestión | `company` | Identificador de la empresa | Categórica nominal |
+| Gestión | `days_in_waiting_list` | Número de días en lista de espera | Cuantitativa discreta |
+| Económica | `adr` | Precio medio diario de la reserva | Cuantitativa continua |
+| Preferencias | `required_car_parking_spaces` | Número de plazas de aparcamiento solicitadas | Cuantitativa discreta |
+| Preferencias | `total_of_special_requests` | Número de peticiones especiales | Cuantitativa discreta |
+| Resultado | `is_canceled` | Indicador de cancelación | Categórica binaria (objetivo) |
+| Resultado | `reservation_status` | Estado final de la reserva | Categórica nominal |
+| Resultado | `reservation_status_date` | Fecha de actualización del estado | Temporal (fecha) |
+
+La naturaleza estadística de las variables se distingue de su representación informática. Por ejemplo, `agent` y `company` contienen identificadores numéricos, pero no representan magnitudes cuantitativas.
+
+## Análisis exploratorio
+
+Se realiza un análisis exploratorio de los datos con el objetivo de conocer las características de las reservas, identificar posibles inconsistencias y estudiar la relación entre las variables explicativas y la cancelación.
+
+El análisis incluye:
+
+- Evaluación de dimensiones, tipos de datos, duplicados y valores ausentes.
+- Estadísticos descriptivos y coeficientes de asimetría.
+- Histogramas de las principales variables numéricas: antelación, noches de estancia, número de huéspedes, historial de reservas y precio medio diario.
+- Identificación y revisión individual de valores atípicos.
+- Distribución de la variable objetivo y análisis del desequilibrio entre clases.
+- Relación entre la cancelación y variables como la antelación, el mes de llegada, el tipo de depósito y la intervención de agencias o empresas.
+- Análisis de correlaciones de Pearson entre las variables numéricas.
+- Identificación de posibles fuentes de fuga de información.
+
+Las distribuciones de la antelación, la duración de las estancias y el historial de reservas presentan asimetría positiva, con una elevada concentración de observaciones en valores bajos y registros extremos de escasa frecuencia.
+
+El análisis bivariante muestra diferencias en las tasas de cancelación según la antelación de la reserva, la estacionalidad y las condiciones de contratación. Estas relaciones se interpretan como asociaciones y no como relaciones causales.
 
 ## Preprocesamiento inicial
 
-El preprocesamiento se aplica sobre una copia del conjunto original (`df_limpio`). De los 119.390 registros originales se eliminaron 32.978 (27,6 %): 31.994 duplicados (que dejaron 87.396 reservas) y 984 registros inválidos. El conjunto final contiene **86.412 reservas**, con un 27,7 % de cancelaciones (72,3 % frente a 27,7 %, un desbalance moderado).
+El preprocesamiento se aplica sobre una copia del conjunto de datos (`df_limpio`), conservando el DataFrame original para facilitar la comparación y revisión de las decisiones adoptadas.
 
-**Duplicados.** Se eliminaron los 31.994 registros idénticos. Conservarlos sobrerrepresentaría ciertos patrones y permitiría que una misma reserva apareciera en entrenamiento y en test, inflando artificialmente el rendimiento.
+### Duplicados
 
-**Valores ausentes.**
-- `agent` y `company`: la ausencia indica que la reserva no pasó por agencia o empresa, así que no se imputan. Se sustituyen por los indicadores binarios `tiene_agente` y `tiene_empresa`.
-- `country`: no se imputa ni se elimina. Se crea `country_grupo` con los 10 países más frecuentes, "Otros" y "Desconocido".
-- `children`: 4 reservas con valor ausente, que se eliminan. La variable se convierte a entero.
+Se eliminaron 31.994 registros completamente idénticos, reduciendo el conjunto de datos de 119.390 a 87.396 reservas.
 
-**Valores *Undefined*.** En `meal`, *Undefined* y *SC* significan lo mismo y se unifican bajo *SC*. En `distribution_channel` quedó una única reserva *Undefined*, que se eliminó.
+Conservar estos registros podría sobrerrepresentar determinados patrones y provocar que observaciones idénticas aparecieran simultáneamente en entrenamiento y test, inflando artificialmente el rendimiento del modelo.
 
-**Valores atípicos e inconsistencias.**
-- Se eliminan las reservas con estancias de cero noches o sin adultos (976), la de 10 niños, y dos registros con `adr` imposible (uno negativo y otro de 5.400).
-- Se conservan los valores altos de `adr` (máximo 510, solo 7 reservas por encima de 400) y de `lead_time` (hasta 709 días), por ser plausibles.
-- Se conservan por ahora los 1.046 registros con `adr` igual a cero y las 12 reservas con 20 a 55 adultos (probables grupos). Su tratamiento se decide al preparar el modelado.
+No obstante, al no disponer de un identificador único de reserva, no puede garantizarse que todas las observaciones idénticas correspondan a duplicados reales.
 
-**Otras transformaciones.** `reservation_status_date` se convierte a fecha y se crean `arrival_date` y `dias_hasta_llegada`, que sirvieron para comprobar que la fecha de estado revela el desenlace de la reserva.
+### Valores ausentes
 
-## Plan de trabajo
+- `agent` y `company`: la ausencia de información puede indicar que la reserva no se realizó mediante una agencia o empresa. Se sustituyen por los indicadores binarios `tiene_agente` y `tiene_empresa`.
+- `country`: se crea `country_grupo`, conservando los diez países más frecuentes y agrupando el resto bajo la categoría `Otros`. Los valores ausentes se representan mediante la categoría `Desconocido`.
+- `children`: se eliminan las cuatro reservas con valores ausentes y se convierte la variable a formato entero.
+
+### Valores Undefined
+
+En `meal`, las categorías `Undefined` y `SC` representan la ausencia de régimen alimenticio y se unifican bajo `SC`.
+
+En `distribution_channel`, se elimina el registro con valor `Undefined` que permanece después de las operaciones previas de limpieza.
+
+### Valores atípicos e inconsistencias
+
+Los valores extremos se analizan de manera individual, considerando su coherencia con el resto de las características de las reservas. No se eliminan automáticamente por su baja frecuencia.
+
+- **Reservas de cero noches:** se excluyen debido a que el proyecto se centra en reservas hoteleras con pernoctación.
+- **Reservas sin adultos o huéspedes:** se revisa su composición antes de aplicar el criterio de exclusión.
+- **Número elevado de adultos:** se conservan las 12 reservas con entre 20 y 55 adultos. Todas pertenecen a la categoría `Group`, presentan un precio medio diario igual a cero y fueron canceladas.
+- **Número elevado de bebés:** se conservan las dos reservas con nueve y diez bebés. Aunque son poco frecuentes, no existen evidencias suficientes para considerarlas errores.
+- **Estancias prolongadas:** se identificaron 23 reservas con más de 30 noches, alcanzando un máximo de 69 noches. No se aplica ningún filtro adicional basado exclusivamente en la duración.
+- **Antelación elevada:** se identificaron 565 reservas con más de un año de antelación, alcanzando un máximo inicial de 737 días. Estos valores se conservan al considerarse plausibles.
+- **Historial de reservas:** se conservan los valores extremos de `previous_cancellations` y `previous_bookings_not_canceled`, cuyos máximos son 26 y 72, respectivamente.
+- **Precios anómalos:** se eliminan los dos registros con un precio medio diario negativo o excepcionalmente elevado (−6,38 y 5.400). Los restantes precios elevados se consideran plausibles.
+- **Precio medio diario igual a cero:** se conservan los 1.046 registros identificados durante el análisis. El 59 % pertenece al segmento `Complementary`. Además, estas reservas presentan una tasa de cancelación del 13,77 %, frente al 27,83 % de las reservas con precio positivo. Su inclusión como variable predictora queda condicionada a la disponibilidad del precio en el momento de realizar la reserva.
+
+### Otras transformaciones
+
+- Conversión de `reservation_status_date` a formato de fecha.
+- Creación de `arrival_date` mediante la combinación del año, mes y día de llegada.
+- Creación de `dias_hasta_llegada` para estudiar la relación entre la fecha de actualización del estado y la fecha de llegada.
+- Reducción de la cardinalidad de las variables categóricas mediante la agrupación de países.
+- Creación de indicadores binarios de intervención de agencias y empresas.
+
+Las variables auxiliares que contienen información posterior a la realización de la reserva no se utilizarán en el entrenamiento.
+
+## Plan de trabajo y metodología
 
 ### Preparación de los datos
 
-- Excluir `reservation_status` y `reservation_status_date`. Eliminar `booking_changes`, `assigned_room_type` y `days_in_waiting_list` si no puede justificarse que se conocen en el momento de la reserva.
-- Revisar los registros atípicos conservados (por ejemplo, `adr` igual a cero), documentar el criterio y comprobar que no quedan valores ausentes ni categorías *Undefined* sin tratar.
-- Crear `total_nights` (noches de fin de semana + noches entre semana).
-- Codificar con one-hot las variables categóricas (`hotel`, `meal`, `market_segment`, `distribution_channel`, `deposit_type`, `customer_type`, `reserved_room_type`, `country_grupo`) y el mes de llegada, cuya relación con la cancelación no es lineal.
-- Transformar o escalar las numéricas asimétricas (`lead_time`, `adr`) solo en los modelos sensibles a la escala.
-- Tratar `arrival_date_year` con cautela: la tasa de cancelación crece de un año a otro (20,5 % en 2015, 26,6 % en 2016, 32,0 % en 2017) y podría no mantenerse.
-- Ajustar todas las transformaciones solo con el conjunto de entrenamiento y aplicarlas después a validación y test.
-- Dividir los datos de forma estratificada por `is_canceled` y con semilla fija. Se comparará con una partición temporal (entrenar con los primeros años y probar con el último) y se justificará la elegida.
+- Excluir `reservation_status`, `reservation_status_date` y las variables derivadas de estas.
+- Excluir `booking_changes`, `assigned_room_type` y `days_in_waiting_list` cuando no pueda garantizarse su disponibilidad en el momento de realizar la reserva.
+- Comprobar la disponibilidad temporal de otras variables, especialmente `adr`.
+- Verificar que no quedan valores ausentes ni categorías `Undefined` sin tratar.
+- Crear `total_nights` como la suma de las noches entre semana y durante el fin de semana.
+- Codificar mediante One-Hot Encoding las variables categóricas y el mes de llegada, cuya relación con la cancelación no es lineal ni monótona.
+- Transformar o escalar las variables numéricas cuando el algoritmo lo requiera.
+- Tratar `arrival_date_year` con cautela debido a las diferencias temporales observadas en las tasas de cancelación.
+- Ajustar las transformaciones que dependan de los datos exclusivamente sobre el conjunto de entrenamiento.
+- Realizar una división estratificada por `is_canceled` con semilla fija y valorar una partición temporal como estrategia alternativa de evaluación.
 
 ### Técnicas de modelado
 
-- **Modelo base:** regresión logística, sencilla e interpretable.
-- **Modelos candidatos:** Naive Bayes, árbol de decisión y red bayesiana. Si los resultados lo justifican, se valorarán modelos de conjunto como random forest o gradient boosting. La selección final dependerá del rendimiento y de la utilidad para este conjunto de datos.
-- Todos los modelos se entrenan con las mismas variables y la misma partición. Los hiperparámetros se ajustan con validación cruzada sobre el conjunto de entrenamiento.
-- **Desbalance:** se entrenan los modelos con y sin balanceo, aplicado solo al conjunto de entrenamiento.
-- **Umbral de decisión:** no se usa 0,5. Se elige a partir de la curva precisión-recall en validación, el más alto que mantenga un recall mínimo aceptable.
+- **Modelo base:** regresión logística, por su sencillez e interpretabilidad.
+- **Modelos candidatos:** Naive Bayes, árbol de decisión y red bayesiana. Se valorará la incorporación de modelos de conjunto, como Random Forest o Gradient Boosting.
+- Los modelos se compararán utilizando las mismas particiones de datos y condiciones de evaluación.
+- Los hiperparámetros se ajustarán mediante validación cruzada sobre el conjunto de entrenamiento.
+- Se evaluará el efecto del balanceo de clases, aplicándolo exclusivamente a los datos de entrenamiento y dentro de cada partición de validación cruzada.
+- Se estudiará el ajuste del umbral de clasificación mediante la curva precisión-recall, priorizando la precisión de la clase positiva y manteniendo un recall mínimo aceptable.
 
 ### Evaluación de los resultados
 
-- No se usa la exactitud como métrica principal. Se comparan los modelos con la **precisión sobre la clase cancelada**, el recall, el F1, el AUC y el PR-AUC, y se analiza la matriz de confusión.
-- El modelo se selecciona con el conjunto de validación y el test se usa **una única vez** al final.
-- Los factores asociados a la cancelación se estudian con los coeficientes de la regresión logística y la importancia de variables en los modelos de árboles, interpretándolos como asociaciones y no como causas.
-- Se combina la probabilidad estimada con `adr` y el número de noches para calcular el dinero en riesgo de cada reserva.
+- Se utilizarán como métricas de evaluación la precisión sobre la clase cancelada, recall, F1-score, accuracy, ROC-AUC y PR-AUC.
+- Se analizarán las matrices de confusión para identificar los distintos tipos de errores.
+- La selección del modelo, los hiperparámetros y el umbral de clasificación se realizará sin utilizar el conjunto de test.
+- El conjunto de test se reservará para la evaluación final.
+- Los factores asociados a la cancelación se analizarán mediante los coeficientes de la regresión logística y la importancia de variables en los modelos basados en árboles.
+- Se combinará la probabilidad estimada de cancelación con el importe de la reserva para calcular el valor económico expuesto al riesgo. Esta estimación no representa necesariamente una pérdida económica efectiva.
 
-## Limitaciones
+## Estructura del proyecto
 
-- Los datos proceden de solo dos hoteles.
-- El periodo es limitado (julio de 2015 a agosto de 2017) y 2015 y 2017 son años incompletos, por lo que las diferencias entre años pueden estar condicionadas por la estacionalidad.
-- La tendencia creciente de cancelaciones podría no mantenerse en el futuro.
+El proyecto se organiza en diferentes directorios para facilitar la reproducibilidad, el mantenimiento del código y la separación entre los datos, los análisis y la documentación.
+
+- `data/`: conjunto de datos utilizado en el proyecto.
+- `notebooks/`: notebooks correspondientes al análisis exploratorio, preprocesamiento, model
