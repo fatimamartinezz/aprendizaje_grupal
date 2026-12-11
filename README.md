@@ -1,6 +1,6 @@
 # Predicción de cancelaciones de reservas hoteleras
 
-**Miembros del grupo:** Natalia Benavente Melgar (correo), Fátima Martínez Luna (correo), Ariel Nicolás Nájera Peso (ariel.najera@cunef.edu) y María Pérez García (correo).
+Miembros del grupo: Natalia Benavente Melgar (natalia.benavente@cunef.edu), Fátima Martínez Luna (fatima.martinez@cunef.edu), Ariel Nicolás Nájera Peso (ariel.najera@cunef.edu) y María Pérez García (m.perezgarcia@cunef.edu).
 
 Proyecto de clasificación supervisada binaria que predice, en el momento de realizar una reserva, si esta acabará cancelándose, y estudia qué factores se asocian en mayor medida a la cancelación.
 
