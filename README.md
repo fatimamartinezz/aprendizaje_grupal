@@ -151,7 +151,7 @@ Las variables auxiliares que contienen información posterior a la realización 
 - Transformar o escalar las variables numéricas cuando el algoritmo lo requiera.
 - Tratar `arrival_date_year` con cautela debido a las diferencias temporales observadas en las tasas de cancelación.
 - Ajustar las transformaciones que dependan de los datos exclusivamente sobre el conjunto de entrenamiento.
-- Realizar una división estratificada por `is_canceled` con semilla fija y valorar una partición temporal como estrategia alternativa de evaluación.
+- Realizar una división estratificada por `is_canceled` con semilla fija.
 
 ### Técnicas de modelado
 
