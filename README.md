@@ -38,10 +38,10 @@ Los datos proceden originalmente del artículo *Hotel Booking Demand Datasets*, 
 |---|---|---|---|
 | Establecimiento | `hotel` | Tipo de hotel | Categórica nominal |
 | Información temporal | `lead_time` | Días entre la realización de la reserva y la llegada | Cuantitativa discreta |
-| Información temporal | `arrival_date_year` | Año de llegada | Temporal discreta |
-| Información temporal | `arrival_date_month` | Mes de llegada | Categórica temporal cíclica |
-| Información temporal | `arrival_date_week_number` | Semana del año de llegada | Temporal discreta |
-| Información temporal | `arrival_date_day_of_month` | Día del mes de llegada | Temporal discreta |
+| Información temporal | `arrival_date_year` | Año de llegada | Cuantitativa discreta |
+| Información temporal | `arrival_date_month` | Mes de llegada | Categórica ordinal cíclica |
+| Información temporal | `arrival_date_week_number` | Semana del año de llegada | Cuantitativa discreta|
+| Información temporal | `arrival_date_day_of_month` | Día del mes de llegada | Cuantitativa discreta|
 | Estancia | `stays_in_weekend_nights` | Número de noches de fin de semana | Cuantitativa discreta |
 | Estancia | `stays_in_week_nights` | Número de noches entre semana | Cuantitativa discreta |
 | Estancia | `meal` | Régimen alimenticio contratado | Categórica nominal |
@@ -104,8 +104,8 @@ No obstante, al no disponer de un identificador único de reserva, no puede gara
 
 ### Valores ausentes
 
-- `agent` y `company`: la ausencia de información puede indicar que la reserva no se realizó mediante una agencia o empresa. Se sustituyen por los indicadores binarios `tiene_agente` y `tiene_empresa`.
-- `country`: se crea `country_grupo`, conservando los diez países más frecuentes y agrupando el resto bajo la categoría `Otros`. Los valores ausentes se representan mediante la categoría `Desconocido`.
+- `agent` y `company`: la ausencia de información indica que la reserva no se realizó mediante una agencia o empresa, por lo que no se imputa. Se crean los indicadores binarios `tiene_agente` y `tiene_empresa`. Además, el identificador de `agent` se conserva como variable categórica, porque aporta información que el indicador no recoge (las tasas de cancelación por agencia van de ≈ 6 % a ≈ 40 %); se agrupará en la ingeniería de variables, usando solo el conjunto de entrenamiento.
+- `country`: los valores ausentes (0,52 %) se conservan como categoría `Desconocido`. La agrupación en los diez países más frecuentes y `Otros` se calcula en la ingeniería de variables usando solo el conjunto de entrenamiento.
 - `children`: se eliminan las cuatro reservas con valores ausentes y se convierte la variable a formato entero.
 
 ### Valores Undefined
@@ -118,22 +118,23 @@ En `distribution_channel`, se elimina el registro con valor `Undefined` que perm
 
 Los valores extremos se analizan de manera individual, considerando su coherencia con el resto de las características de las reservas. No se eliminan automáticamente por su baja frecuencia.
 
-- **Reservas de cero noches:** se excluyen debido a que el proyecto se centra en reservas hoteleras con pernoctación.
-- **Reservas sin adultos o huéspedes:** se revisa su composición antes de aplicar el criterio de exclusión.
-- **Número elevado de adultos:** se conservan las 12 reservas con entre 20 y 55 adultos. Todas pertenecen a la categoría `Group`, presentan un precio medio diario igual a cero y fueron canceladas.
-- **Número elevado de bebés:** se conservan las dos reservas con nueve y diez bebés. Aunque son poco frecuentes, no existen evidencias suficientes para considerarlas errores.
-- **Estancias prolongadas:** se identificaron 23 reservas con más de 30 noches, alcanzando un máximo de 69 noches. No se aplica ningún filtro adicional basado exclusivamente en la duración.
-- **Antelación elevada:** se identificaron 565 reservas con más de un año de antelación, alcanzando un máximo inicial de 737 días. Estos valores se conservan al considerarse plausibles.
+- **Reservas de cero noches:** se eliminan 651 reservas, debido a que el proyecto se centra en reservas hoteleras con pernoctación y no es posible distinguir si son errores, estancias de un día o cancelaciones tardías.
+- **Reservas sin adultos:** se eliminan las 385 reservas con 0 adultos, por ser incoherentes (976 en unión con las de cero noches).
+- **Reserva con 10 niños:** se elimina 1 reserva, ya que el máximo habitual es 3 y se considera un probable error de registro.
+- **Número elevado de adultos:** se conservan las 12 reservas con entre 20 y 55 adultos, acotando `adults` a 4. Todas pertenecen a la categoría `Group`, presentan un precio medio diario igual a cero y fueron canceladas. Aun acotando, siguen siendo 12 filas con `adr` = 0 y canceladas, por lo que el modelo podría aprender ese patrón por otras variables; con 12 casos (0,01 %) el efecto es despreciable.
+- **Número elevado de bebés:** se conservan las dos reservas con nueve y diez bebés, acotando `babies` a 2. Aunque son poco frecuentes, no existen evidencias suficientes para considerarlas errores y su impacto es despreciable.
+- **Estancias prolongadas:** se identificaron 36 reservas con 30 o más noches, alcanzando un máximo de 69 noches. No se aplica ningún filtro adicional basado exclusivamente en la duración.
+- **Antelación elevada:** se identificaron 565 reservas con más de un año de antelación (sobre el conjunto sin duplicados), alcanzando un máximo inicial de 737 días. Estos valores se conservan al considerarse plausibles.
 - **Historial de reservas:** se conservan los valores extremos de `previous_cancellations` y `previous_bookings_not_canceled`, cuyos máximos son 26 y 72, respectivamente.
 - **Precios anómalos:** se eliminan los dos registros con un precio medio diario negativo o excepcionalmente elevado (−6,38 y 5.400). Los restantes precios elevados se consideran plausibles.
-- **Precio medio diario igual a cero:** se conservan los 1.046 registros identificados durante el análisis. El 59 % pertenece al segmento `Complementary`. Además, estas reservas presentan una tasa de cancelación del 13,77 %, frente al 27,83 % de las reservas con precio positivo. Su inclusión como variable predictora queda condicionada a la disponibilidad del precio en el momento de realizar la reserva.
+- **Precio medio diario igual a cero:** se conservan los 1.046 registros identificados durante el análisis. El 59 % pertenece al segmento `Complementary`. Además, estas reservas presentan una tasa de cancelación del 13,77 %, frente al 27,83 % de las reservas con precio positivo. Se marcan con el indicador `adr_cero`, y se asume que `adr` es la tarifa contratada y conocida en el momento de la reserva; esta suposición se discute como limitación del proyecto.
 
 ### Otras transformaciones
 
 - Conversión de `reservation_status_date` a formato de fecha.
 - Creación de `arrival_date` mediante la combinación del año, mes y día de llegada.
-- Creación de `dias_hasta_llegada` para estudiar la relación entre la fecha de actualización del estado y la fecha de llegada.
-- Reducción de la cardinalidad de las variables categóricas mediante la agrupación de países.
+- Creación de `dias_hasta_llegada` para estudiar la relación entre la fecha de actualización del estado y la fecha de llegada. Se elimina antes de guardar.
+- Reducción de la cardinalidad de las variables categóricas.
 - Creación de indicadores binarios de intervención de agencias y empresas.
 
 Las variables auxiliares que contienen información posterior a la realización de la reserva no se utilizarán en el entrenamiento.
@@ -143,7 +144,7 @@ Las variables auxiliares que contienen información posterior a la realización 
 ### Preparación de los datos
 
 - Excluir `reservation_status`, `reservation_status_date` y las variables derivadas de estas.
-- Excluir `booking_changes`, `assigned_room_type` y `days_in_waiting_list` cuando no pueda garantizarse su disponibilidad en el momento de realizar la reserva.
+- Excluir `booking_changes`, `assigned_room_type` y `days_in_waiting_list`.Se asume que adr está disponible al reservar
 - Comprobar la disponibilidad temporal de otras variables, especialmente `adr`.
 - Verificar que no quedan valores ausentes ni categorías `Undefined` sin tratar.
 - Crear `total_nights` como la suma de las noches entre semana y durante el fin de semana.
@@ -175,5 +176,26 @@ Las variables auxiliares que contienen información posterior a la realización 
 
 El proyecto se organiza en diferentes directorios para facilitar la reproducibilidad, el mantenimiento del código y la separación entre los datos, los análisis y la documentación.
 
-- `data/`: conjunto de datos utilizado en el proyecto.
-- `notebooks/`: notebooks correspondientes al análisis exploratorio, preprocesamiento, model
+- `data/`: conjunto de datos original (`hotel_bookings.csv`).
+- `data/processed/`: datos limpios y particiones generados por los notebooks (`df_limpio.parquet`, etc.).
+- `notebooks/`: notebooks por etapas (`01_EDA.ipynb`, `02_separacion_dataset.ipynb`, ...).
+- `images/`: gráficos generados por los notebooks.
+- `html/`: notebooks exportados a HTML.
+- `models/`: modelos entrenados.
+- `reports/` y `docs/`: informes y documentación adicional.
+- `requirements.txt`: dependencias del proyecto.
+
+## Instrucciones de ejecución
+
+1. Clonar el repositorio:
+
+   ```bash
+   git clone <https://github.com/fatimamartinezz/aprendizaje_grupal.git>
+   cd aprendizaje_grupal
+   ```
+
+2. Instalar las dependencias, si no están ya disponibles: `pip install -r requirements.txt`.
+
+3. Comprobar que `data/hotel_bookings.csv` existe (se descarga desde el enlace de Kaggle indicado arriba).
+
+4. Abrir Jupyter y ejecutar los notebooks **en orden** (*Restart & Run All* en cada uno) desde la carpeta `notebooks/`, porque las rutas son relativas (`../data`, `../images`). Cada notebook lee lo que guarda el anterior en `data/processed/`.
