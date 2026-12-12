@@ -11976,57 +11976,9 @@ No-Show                 0    996
 <div class="jp-OutputArea jp-Cell-outputArea">
 <div class="jp-OutputArea-child">
 <div class="jp-OutputPrompt jp-OutputArea-prompt"></div>
-<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="application/vnd.jupyter.stderr" tabindex="0">
-<pre>
-<span class="ansi-red-fg">---------------------------------------------------------------------------</span>
-<span class="ansi-red-fg">ImportError</span>                               Traceback (most recent call last)
-<span class="ansi-cyan-fg">Cell</span><span class="ansi-cyan-fg"> </span><span class="ansi-green-fg">In[24]</span><span class="ansi-green-fg">, line 3</span>
-<span class="ansi-green-fg">      1</span> <span class="ansi-bold" style="color: rgb(0,135,0)">assert</span> len(df_limpio) == <span class="ansi-green-fg">86412</span> <span class="ansi-bold" style="color: rgb(0,135,0)">and</span> round(df_limpio[<span class="ansi-yellow-fg">"is_canceled"</span>].mean(), <span class="ansi-green-fg">3</span>) == <span class="ansi-green-fg">0.277</span>
-<span class="ansi-green-fg">      2</span> df_limpio = df_limpio.drop(columns=[<span class="ansi-yellow-fg">"dias_hasta_llegada"</span>, <span class="ansi-yellow-fg">"total_noches"</span>], errors=<span class="ansi-yellow-fg">"ignore"</span>)
-<span class="ansi-green-fg">----&gt; </span><span class="ansi-green-fg">3</span> df_limpio.to_parquet(RUTA_DATOS / <span class="ansi-yellow-fg">"processed"</span> / <span class="ansi-yellow-fg">"df_limpio.parquet"</span>, index=<span class="ansi-bold" style="color: rgb(0,135,0)">False</span>)
-<span class="ansi-green-fg">      4</span> print(<span class="ansi-yellow-fg">"Guardado:"</span>, df_limpio.shape)
-
-<span class="ansi-cyan-fg">File </span><span class="ansi-green-fg">c:\Users\coron\anaconda3\envs\datos\Lib\site-packages\pandas\core\frame.py:3135</span>, in <span class="ansi-cyan-fg">DataFrame.to_parquet</span><span class="ansi-blue-fg">(self, path, engine, compression, index, partition_cols, storage_options, filesystem, **kwargs)</span>
-<span class="ansi-green-fg">   3131</span>         &gt;&gt;&gt; content = f.read()
-<span class="ansi-green-fg">   3132</span>         """
-<span class="ansi-green-fg">   3133</span>         <span class="ansi-bold" style="color: rgb(0,135,0)">from</span> pandas.io.parquet <span class="ansi-bold" style="color: rgb(0,135,0)">import</span> to_parquet
-<span class="ansi-green-fg">   3134</span> 
-<span class="ansi-green-fg">-&gt; </span><span class="ansi-green-fg">3135</span>         return to_parquet(
-<span class="ansi-green-fg">   3136</span>             self,
-<span class="ansi-green-fg">   3137</span>             path,
-<span class="ansi-green-fg">   3138</span>             engine,
-
-<span class="ansi-cyan-fg">File </span><span class="ansi-green-fg">c:\Users\coron\anaconda3\envs\datos\Lib\site-packages\pandas\io\parquet.py:486</span>, in <span class="ansi-cyan-fg">to_parquet</span><span class="ansi-blue-fg">(df, path, engine, compression, index, storage_options, partition_cols, filesystem, **kwargs)</span>
-<span class="ansi-green-fg">    484</span> <span class="ansi-bold" style="color: rgb(0,135,0)">if</span> <span style="color: rgb(0,135,0)">isinstance</span>(partition_cols, <span style="color: rgb(0,135,0)">str</span>):
-<span class="ansi-green-fg">    485</span>     partition_cols = [partition_cols]
-<span class="ansi-green-fg">--&gt; </span><span class="ansi-green-fg">486</span> impl = <span class="ansi-black-fg ansi-yellow-bg">get_engine</span><span class="ansi-black-fg ansi-yellow-bg">(</span><span class="ansi-black-fg ansi-yellow-bg">engine</span><span class="ansi-black-fg ansi-yellow-bg">)</span>
-<span class="ansi-green-fg">    488</span> path_or_buf: FilePath | WriteBuffer[<span style="color: rgb(0,135,0)">bytes</span>] = io.BytesIO() <span class="ansi-bold" style="color: rgb(0,135,0)">if</span> path <span class="ansi-bold" style="color: rgb(175,0,255)">is</span> <span class="ansi-bold" style="color: rgb(0,135,0)">None</span> <span class="ansi-bold" style="color: rgb(0,135,0)">else</span> path
-<span class="ansi-green-fg">    490</span> impl.write(
-<span class="ansi-green-fg">    491</span>     df,
-<span class="ansi-green-fg">    492</span>     path_or_buf,
-<span class="ansi-green-fg">   (...)</span><span class="ansi-green-fg">    498</span>     **kwargs,
-<span class="ansi-green-fg">    499</span> )
-
-<span class="ansi-cyan-fg">File </span><span class="ansi-green-fg">c:\Users\coron\anaconda3\envs\datos\Lib\site-packages\pandas\io\parquet.py:68</span>, in <span class="ansi-cyan-fg">get_engine</span><span class="ansi-blue-fg">(engine)</span>
-<span class="ansi-green-fg">     65</span>         <span class="ansi-bold" style="color: rgb(0,135,0)">except</span> <span class="ansi-bold" style="color: rgb(215,95,95)">ImportError</span> <span class="ansi-bold" style="color: rgb(0,135,0)">as</span> err:
-<span class="ansi-green-fg">     66</span>             error_msgs += <span class="ansi-yellow-fg">"</span><span class="ansi-bold" style="color: rgb(175,95,0)">\n</span><span class="ansi-yellow-fg"> - </span><span class="ansi-yellow-fg">"</span> + <span style="color: rgb(0,135,0)">str</span>(err)
-<span class="ansi-green-fg">---&gt; </span><span class="ansi-green-fg">68</span>     <span class="ansi-bold" style="color: rgb(0,135,0)">raise</span> <span class="ansi-bold" style="color: rgb(215,95,95)">ImportError</span>(
-<span class="ansi-green-fg">     69</span>         <span class="ansi-yellow-fg">"</span><span class="ansi-yellow-fg">Unable to find a usable engine; </span><span class="ansi-yellow-fg">"</span>
-<span class="ansi-green-fg">     70</span>         <span class="ansi-yellow-fg">"</span><span class="ansi-yellow-fg">tried using: </span><span class="ansi-yellow-fg">'</span><span class="ansi-yellow-fg">pyarrow</span><span class="ansi-yellow-fg">'</span><span class="ansi-yellow-fg">, </span><span class="ansi-yellow-fg">'</span><span class="ansi-yellow-fg">fastparquet</span><span class="ansi-yellow-fg">'</span><span class="ansi-yellow-fg">.</span><span class="ansi-bold" style="color: rgb(175,95,0)">\n</span><span class="ansi-yellow-fg">"</span>
-<span class="ansi-green-fg">     71</span>         <span class="ansi-yellow-fg">"</span><span class="ansi-yellow-fg">A suitable version of </span><span class="ansi-yellow-fg">"</span>
-<span class="ansi-green-fg">     72</span>         <span class="ansi-yellow-fg">"</span><span class="ansi-yellow-fg">pyarrow or fastparquet is required for parquet </span><span class="ansi-yellow-fg">"</span>
-<span class="ansi-green-fg">     73</span>         <span class="ansi-yellow-fg">"</span><span class="ansi-yellow-fg">support.</span><span class="ansi-bold" style="color: rgb(175,95,0)">\n</span><span class="ansi-yellow-fg">"</span>
-<span class="ansi-green-fg">     74</span>         <span class="ansi-yellow-fg">"</span><span class="ansi-yellow-fg">Trying to import the above resulted in these errors:</span><span class="ansi-yellow-fg">"</span>
-<span class="ansi-green-fg">     75</span>         <span class="ansi-yellow-fg">f</span><span class="ansi-yellow-fg">"</span><span class="ansi-bold" style="color: rgb(175,95,135)">{</span>error_msgs<span class="ansi-bold" style="color: rgb(175,95,135)">}</span><span class="ansi-yellow-fg">"</span>
-<span class="ansi-green-fg">     76</span>     )
-<span class="ansi-green-fg">     78</span> <span class="ansi-bold" style="color: rgb(0,135,0)">if</span> engine == <span class="ansi-yellow-fg">"</span><span class="ansi-yellow-fg">pyarrow</span><span class="ansi-yellow-fg">"</span>:
-<span class="ansi-green-fg">     79</span>     <span class="ansi-bold" style="color: rgb(0,135,0)">return</span> PyArrowImpl()
-
-<span class="ansi-red-fg">ImportError</span>: Unable to find a usable engine; tried using: 'pyarrow', 'fastparquet'.
-A suitable version of pyarrow or fastparquet is required for parquet support.
-Trying to import the above resulted in these errors:
- - `Import pyarrow` failed. pyarrow is required for parquet support. Use pip or conda to install the pyarrow package.
- - `Import fastparquet` failed. fastparquet is required for parquet support. Use pip or conda to install the fastparquet package.</pre>
+<div class="jp-RenderedText jp-OutputArea-output" data-mime-type="text/plain" tabindex="0">
+<pre>Guardado: (86412, 35)
+</pre>
 </div>
 </div>
 </div>
