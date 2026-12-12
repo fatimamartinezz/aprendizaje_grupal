@@ -139,38 +139,79 @@ Los valores extremos se analizan de manera individual, considerando su coherenci
 
 Las variables auxiliares que contienen información posterior a la realización de la reserva no se utilizarán en el entrenamiento.
 
-## Plan de trabajo y metodología
+## Separación del dataset (notebook 02)
 
-### Preparación de los datos
+Notebook: `notebooks/02_separacion_dataset.ipynb`.
 
-- Excluir `reservation_status`, `reservation_status_date` y las variables derivadas de estas.
-- Excluir `booking_changes`, `assigned_room_type` y `days_in_waiting_list`.Se asume que adr está disponible al reservar
-- Comprobar la disponibilidad temporal de otras variables, especialmente `adr`.
-- Verificar que no quedan valores ausentes ni categorías `Undefined` sin tratar.
-- Crear `total_nights` como la suma de las noches entre semana y durante el fin de semana.
-- Codificar mediante One-Hot Encoding las variables categóricas y el mes de llegada, cuya relación con la cancelación no es lineal ni monótona.
-- Transformar o escalar las variables numéricas cuando el algoritmo lo requiera.
-- Tratar `arrival_date_year` con cautela debido a las diferencias temporales observadas en las tasas de cancelación.
-- Ajustar las transformaciones que dependan de los datos exclusivamente sobre el conjunto de entrenamiento.
-- Realizar una división estratificada por `is_canceled` con semilla fija.
+Se compararon dos particiones, con un 70 % de las reservas para entrenamiento y un 30 % para test: una **aleatoria estratificada** por `is_canceled` y una **temporal** por fecha de llegada. Se elige la **temporal**: el modelo se usará para predecir reservas futuras y la tasa de cancelación crece con el tiempo (20,5 % en 2015, 26,6 % en 2016 y 32,0 % en 2017). Una partición aleatoria mide el rendimiento dentro del periodo conocido y tiende a ser optimista, mientras que la temporal entrena con el pasado y evalúa con las reservas más recientes. La limitación es que el test cubre solo desde finales de febrero hasta agosto de 2017 (primavera y verano) y no incluye el otoño ni el invierno, por lo que no mide el comportamiento en esas estaciones.
+
+- **Entrenamiento:** 60.460 reservas con llegada anterior al 25 de febrero de 2017 (tasa de cancelación del XX,X %). **Test:** 25.952 reservas con llegada desde esa fecha (tasa del XX,X %). La diferencia entre ambas tasas refleja la tendencia creciente de las cancelaciones.
+- **Validación:** validación cruzada temporal (`TimeSeriesSplit`) solo sobre el entrenamiento. El test no se utiliza hasta la evaluación final.
+- **Variables eliminadas por fuga de información:** `reservation_status`, `reservation_status_date`, `assigned_room_type`, `booking_changes`, `days_in_waiting_list`, `required_car_parking_spaces` y `total_of_special_requests`. Se conserva `adr`, asumiendo que es la tarifa contratada y conocida al reservar.
+- `arrival_date` y `arrival_date_year` no se usan como variables del modelo: la fecha solo sirve para ordenar y separar, y el año 2017, que domina el test, apenas aparece en entrenamiento (enero y febrero).
+- Las transformaciones que dependen de los datos (agrupaciones, escalado y codificación) se ajustan solo con el entrenamiento.
+
+## Ingeniería y selección de variables (notebook 03)
+
+Notebook: `notebooks/03_feature_engineering.ipynb`. Parte de las particiones del notebook 02 y deja `train_fe.parquet`, `test_fe.parquet` y `columnas_modelo.json`. Todo lo que se aprende de los datos se calcula solo con entrenamiento y se aplica igual a test.
+
+### Variables nuevas
+
+| Variable | Cálculo | Motivo |
+|---|---|---|
+| `total_nights` | noches de fin de semana + noches entre semana | Resume la duración de la estancia. |
+| `prop_fin_semana` | noches de fin de semana / `total_nights` | Ratio: distingue escapadas de fin de semana. |
+| `total_guests` | adultos + niños + bebés (acotados) | Agregación: número de ocupantes (se elimina después por redundancia exacta). |
+| `ratio_cancel_previas` | cancelaciones previas / (cancelaciones previas + reservas previas no canceladas) | Proporción de reservas anteriores del cliente que acabaron canceladas. |
+| `log_lead_time`, `log_total_nights`, `log_prev_cancel`, `log_prev_no_cancel` | `log(1 + x)` | Reducen la asimetría de variables con cola larga (p. ej., `lead_time` pasa de 1,64 a −0,61 y las noches de 3,28 a 0,39). |
+| `adults_acot`, `babies_acot` | `adults` acotado a 4 y `babies` a 2 | Decisión del EDA sobre valores extremos. |
+| `adr_cero`, `tiene_cancel_previas` | indicadores | Marcan reservas sin precio y clientes con cancelaciones previas (relación no monótona). |
+
+`adr` no se transforma: su asimetría es moderada (0,94) y `log(1 + adr)` la empeora (−3,52) por los precios iguales a 0, que se marcan con `adr_cero`. La estacionalidad se recoge con el mes de llegada (*One-Hot*), porque su relación con la cancelación no es lineal ni monótona. La fecha completa, el año y la semana no se usan como variables.
+
+### Agrupación de categorías
+
+- `country`: los 10 países más frecuentes, `Desconocido` y `Otros`.
+- `agent`: las 10 agencias más frecuentes, `Sin agencia` y `Otras agencias`.
+- `meal`, `reserved_room_type`, `market_segment`, `distribution_channel` y `customer_type`: las categorías con menos del 1 % del entrenamiento pasan a `Otros`.
+
+Se usa agrupación y *One-Hot* en lugar de *target encoding*, que puede filtrar información de la variable objetivo si no se calcula dentro de cada partición de validación.
+
+### Selección de variables
+
+Se parte de 26 candidatas (11 numéricas, 5 binarias y 10 categóricas) y se aplican, solo con entrenamiento:
+
+1. **Casi constantes** (un valor en más del 99,9 % de las filas): ninguna.
+2. **Redundancia** (correlación absoluta superior a 0,90): se elimina `tiene_cancel_previas`, que correlaciona 0,91 con `log_prev_cancel` y con `ratio_cancel_previas`; se conserva el ratio, con mayor información mutua.
+3. **Redundancia exacta:** `total_guests` (suma de adultos, niños y bebés) y `tiene_agente` (equivale a «Sin agencia» en `agente_grupo`), que provocarían colinealidad perfecta en la regresión logística.
+4. **Relevancia:** información mutua con `is_canceled` e importancia por permutación de un Random Forest ajustado con el 80 % más antiguo del entrenamiento y evaluado con el 20 % más reciente.
+
+Quedan **23 variables** (10 numéricas, 3 binarias y 10 categóricas). Las más importantes son el país (agrupado), la agencia (agrupada) y la antelación (`log_lead_time`), con una caída de PR-AUC de entre 0,10 y 0,14 al barajarlas, seguidas del tipo de depósito, el segmento de mercado, el tipo de cliente y la duración de la estancia. `arrival_date_month` muestra una importancia ligeramente negativa en el tramo más reciente: la estacionalidad aprendida con los años anteriores está mezclada con la tendencia anual y podría no generalizar.
+
+### Preprocesado
+
+Numéricas estandarizadas, binarias sin cambios y categóricas con *One-Hot Encoding* (ignorando categorías no vistas): 79 columnas tras la codificación. Se ajusta solo con entrenamiento. En el notebook 04 se incluye dentro de un `Pipeline`, de modo que se reajusta en cada partición de la validación cruzada.
+
+## Modelado y evaluación (notebooks 04 a 06)
 
 ### Técnicas de modelado
 
-- **Modelo base:** regresión logística, por su sencillez e interpretabilidad.
-- **Modelos candidatos:** Naive Bayes, árbol de decisión y red bayesiana. Se valorará la incorporación de modelos de conjunto, como Random Forest o Gradient Boosting.
-- Los modelos se compararán utilizando las mismas particiones de datos y condiciones de evaluación.
-- Los hiperparámetros se ajustarán mediante validación cruzada sobre el conjunto de entrenamiento.
-- Se evaluará el efecto del balanceo de clases, aplicándolo exclusivamente a los datos de entrenamiento y dentro de cada partición de validación cruzada.
-- Se estudiará el ajuste del umbral de clasificación mediante la curva precisión-recall, priorizando la precisión de la clase positiva y manteniendo un recall mínimo aceptable.
+- **Modelo base:** regresión logística, por su sencillez e interpretabilidad, junto con un clasificador de referencia (`Dummy`) que fija el suelo de rendimiento.
+- **Modelos candidatos:** Naive Bayes, árbol de decisión (profundidad limitada), Random Forest y Gradient Boosting (`HistGradientBoosting`).
+- Los modelos se comparan con las mismas particiones y condiciones: **validación cruzada temporal** (`TimeSeriesSplit`, 5 particiones) sobre el conjunto de entrenamiento. El conjunto de test no se utiliza.
+- El preprocesado (escalado y codificación) se incluye en un `Pipeline`, de modo que se reajusta en cada partición y no se filtra información de la validación.
+- Se evalúa el efecto del balanceo de clases mediante pesos de clase (`class_weight="balanced"`), calculados solo con los datos de entrenamiento de cada partición.
+- **Criterio de selección:** mayor PR-AUC medio en validación; entre los modelos dentro de una desviación típica del mejor, se elige el más sencillo.
+- Los hiperparámetros del algoritmo elegido se ajustan mediante validación cruzada temporal sobre el entrenamiento (notebook 05).
+- Se ajusta el umbral de clasificación con la curva precisión-recall, priorizando la precisión de la clase positiva con un recall mínimo aceptable (notebook 06).
 
 ### Evaluación de los resultados
 
-- Se utilizarán como métricas de evaluación la precisión sobre la clase cancelada, recall, F1-score, accuracy, ROC-AUC y PR-AUC.
-- Se analizarán las matrices de confusión para identificar los distintos tipos de errores.
-- La selección del modelo, los hiperparámetros y el umbral de clasificación se realizará sin utilizar el conjunto de test.
-- El conjunto de test se reservará para la evaluación final.
-- Los factores asociados a la cancelación se analizarán mediante los coeficientes de la regresión logística y la importancia de variables en los modelos basados en árboles.
-- Se combinará la probabilidad estimada de cancelación con el importe de la reserva para calcular el valor económico expuesto al riesgo. Esta estimación no representa necesariamente una pérdida económica efectiva.
+- **Métrica principal de comparación:** PR-AUC. Complementarias: precisión con recall mínimo de 0,5, ROC-AUC, precisión, recall y F1. La exactitud solo se usa como referencia.
+- Se analizan las matrices de confusión para identificar los distintos tipos de errores.
+- La selección del modelo, los hiperparámetros y el umbral de clasificación se realizan sin utilizar el conjunto de test, que se reserva para la evaluación final.
+- Los factores asociados a la cancelación se analizan mediante los coeficientes de la regresión logística y la importancia de variables en los modelos basados en árboles.
+- Se combina la probabilidad estimada de cancelación con el importe de la reserva para calcular el valor económico expuesto al riesgo. Esta estimación no representa necesariamente una pérdida económica efectiva.
 
 ## Estructura del proyecto
 
@@ -190,7 +231,7 @@ El proyecto se organiza en diferentes directorios para facilitar la reproducibil
 1. Clonar el repositorio:
 
    ```bash
-   git clone <https://github.com/fatimamartinezz/aprendizaje_grupal.git>
+   git clone https://github.com/fatimamartinezz/aprendizaje_grupal.git
    cd aprendizaje_grupal
    ```
 
