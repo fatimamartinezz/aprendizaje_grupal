@@ -1,0 +1,36 @@
+{
+  "objetivo": "is_canceled",
+  "numericas": [
+    "log_lead_time",
+    "log_total_nights",
+    "prop_fin_semana",
+    "adults_acot",
+    "children",
+    "babies_acot",
+    "adr",
+    "log_prev_cancel",
+    "log_prev_no_cancel",
+    "ratio_cancel_previas"
+  ],
+  "binarias": [
+    "is_repeated_guest",
+    "tiene_empresa",
+    "adr_cero"
+  ],
+  "categoricas": [
+    "hotel",
+    "arrival_date_month",
+    "meal",
+    "country_grupo",
+    "market_segment",
+    "distribution_channel",
+    "reserved_room_type",
+    "deposit_type",
+    "customer_type",
+    "agente_grupo"
+  ],
+  "extras": [
+    "adr",
+    "total_nights"
+  ]
+}
