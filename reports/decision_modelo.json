@@ -1,0 +1,10 @@
+{
+  "modelo": "Random Forest",
+  "parametros": {
+    "min_samples_leaf": 40,
+    "max_features": 0.2,
+    "max_depth": 20
+  },
+  "umbral": 0.35,
+  "criterio": "mayor precisión con recall >= 0,50 en validación"
+}
